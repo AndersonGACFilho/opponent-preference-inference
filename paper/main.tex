@@ -1,0 +1,63 @@
+\documentclass{article}
+
+\usepackage{PRIMEarxiv}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+
+\graphicspath{{media/}}
+
+% Header
+\pagestyle{fancy}
+\thispagestyle{empty}
+\rhead{\textit{}}
+\fancyhead[LO]{Opponent Preference Inference}
+
+\title{Opponent Preference Inference}
+
+\author{
+  Anderson G. A. C. Filho,
+  Diogo de Resende,
+  Luis F.,
+  João A. Laner\\
+  Instituto de Informática (INF)\\
+  Universidade Federal do Rio Grande do Sul (UFRGS)\\
+  Porto Alegre, RS, Brazil\\
+  \texttt{anderson.goncalves@ufrgs.br}
+}
+
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+% TODO: Summarize the problem, proposed approach,
+% experimental setup, main results, and contributions.
+\end{abstract}
+
+\keywords{Opponent Modeling \and Preference Inference \and
+Multi-Agent Reinforcement Learning \and Reinforcement Learning}
+
+\input{sections/01-introduction}
+\input{sections/02-background}
+\input{sections/03-related-work}
+\input{sections/04-method}
+\input{sections/05-experimental-setup}
+\input{sections/06-results}
+\input{sections/07-discussion}
+\input{sections/08-conclusion}
+
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
