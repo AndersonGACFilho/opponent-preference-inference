@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from opponent_inference.solver import load_q_tables
-from opponent_inference.splits import behaviour_groups, train_test_split
+from opponent_inference.splits import behaviour_groups, group_folds, train_test_split
 
 TABLES = Path(__file__).resolve().parents[1] / "data" / "q_tables_4x4.npz"
 
@@ -46,3 +46,16 @@ def test_split_rejects_invalid_sizes(tables):
         train_test_split(tables, n_test_groups=0)
     with pytest.raises(ValueError):
         train_test_split(tables, n_test_groups=12)
+
+
+def test_group_folds_are_disjoint_and_start_with_the_headline_split(tables):
+    folds = group_folds(tables)
+    assert len(folds) == 4
+    assert folds[0] == train_test_split(tables)
+    tests = [k for _, test in folds for k in test]
+    assert len(tests) == len(set(tests)) == len(tables.weights)
+    groups = behaviour_groups(tables)
+    for train, test in folds:
+        assert sorted(train + test) == list(range(len(tables.weights)))
+        for g in groups:  # a group never straddles train and test
+            assert set(g) <= set(train) or set(g) <= set(test)
