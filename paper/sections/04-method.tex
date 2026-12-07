@@ -1,6 +1,113 @@
 \section{Method}
 \label{sec:method}
-% TODO: Memory population (prefix K/V recomputed under no_grad),
-% top-k retrieval per head, gated mix of local and retrieved attention,
-% stop-gradient default, per-episode reset; cached variant.
-% refs: \cite{wu2022memorizing,esslinger2022dtqn,vaswani2017attention}
+
+\subsection{Exact solver and opponent population}
+
+We solve MO-Connect4 on the $4\times4$ board by backward induction (Section~\ref{sec:background})
+over all 134{,}289 non-terminal positions. Preference vectors are taken from the regular grid on
+the simplex with step $0.25$, which gives $K=15$ vectors
+$\boldsymbol{\omega}_1,\dots,\boldsymbol{\omega}_K$ over (win, win fast, column control). For each
+$k$ we solve the game for the pair $(\boldsymbol{\omega}_k, \boldsymbol{\omega}_k)$ and store the
+action values $Q_k(s,a)$: the utility, under $\boldsymbol{\omega}_k$, of playing column $a$ in
+position $s$ and continuing with the equilibrium. Ties are broken towards the lowest column index.
+Because the pair is symmetric, the scalarised game is zero-sum, and the same table serves the
+opponent whether it plays first or second. In other words, each opponent assumes that the agent
+shares its own preferences.
+
+Opponent $k$ plays the softmax policy
+\begin{equation}
+  \pi_k(a \mid s) = \frac{\exp\!\big(Q_k(s,a)/\tau\big)}{\sum_{a'} \exp\!\big(Q_k(s,a')/\tau\big)},
+  \label{eq:opponent}
+\end{equation}
+restricted to legal columns. With a small temperature $\tau$ the opponent is near-optimal for its
+own preferences but occasionally deviates, so the game is not deterministic.
+
+\paragraph{Why three objectives.}
+With only \emph{win} and \emph{win fast}, the equilibrium outcome on the $4\times4$ board is a draw
+for every preference pair we tested, so heterogeneous preferences change nothing. Adding
+\emph{column control} makes the outcome depend on the pair: a player that prioritises winning beats
+one that prioritises columns, and the result flips when the roles are swapped. We therefore use all
+three objectives.
+
+\paragraph{Behaviour groups and split.}
+Distinct preference vectors can induce the same deterministic behaviour. We group the 15 vectors
+by the set of optimal columns in every position ($\tau=0$) and obtain 12 behaviour groups. To make
+the test opponents genuinely unseen, the train/test split is made over whole groups: three groups,
+drawn with a fixed seed, form the test set and the remaining nine form the training set. This
+gives three test opponents, $\boldsymbol{\omega}_9 = (0.25, 0, 0.75)$,
+$\boldsymbol{\omega}_{10} = (0, 1, 0)$ and $\boldsymbol{\omega}_{11} = (0, 0.75, 0.25)$, and
+twelve training opponents.
+
+\subsection{Environment}
+
+The agent plays against one opponent sampled per episode, on a side (first or second player)
+sampled uniformly. The observation contains the board as two binary planes (the agent's pieces and
+the opponent's pieces), the agent's own $\boldsymbol{\omega}$ and the mask of legal columns. The
+reward is the three-dimensional vector of Section~\ref{sec:background}, given at the end of the
+game from the agent's point of view and scalarised as $\boldsymbol{\omega}^\top\mathbf{R}$. At
+every step the environment reports the opponent's last move. It never reports the opponent's
+$\boldsymbol{\omega}$ at evaluation time, and it never computes $\hat{\boldsymbol{\omega}}$. We
+checked the implementation against MOMAland's \texttt{moconnect4} on 2{,}000 random games: legal
+moves, turn order, termination and reward vectors match.
+
+\subsection{Agents}
+
+All learning agents share the same network and trainer. The policy is an actor-critic with
+separate actor and critic multilayer perceptrons (two hidden layers of 64 $\tanh$ units),
+illegal columns are masked before the softmax, and training uses PPO. Agents differ only in the
+input vector.
+
+\paragraph{MO-PPO.}
+The input is the board and the agent's own $\boldsymbol{\omega}$. This is the baseline without
+an opponent model, as in~\cite{obiang2026opponent}.
+
+\paragraph{Oracle.}
+The input is the board, the agent's own $\boldsymbol{\omega}$ and the opponent's true
+$\boldsymbol{\omega}$, during training and evaluation. It measures what perfect preference
+information is worth to the same policy class, and is expected to upper-bound the $\hat{\boldsymbol{\omega}}$
+agent.
+
+\paragraph{$\hat{\boldsymbol{\omega}}$ agent.}
+The agent runs a Bayesian filter over a set $\mathcal{H}$ of hypotheses, each a grid index $k$
+with its exact policy $\pi_k$ (Eq.~\ref{eq:opponent}). Starting from a uniform prior over
+$\mathcal{H}$ at the beginning of every game, after observing the opponent's moves
+$a^{\mathrm{opp}}_1, \dots, a^{\mathrm{opp}}_t$ in positions $s_1,\dots,s_t$ the posterior is
+\begin{equation}
+  P(k \mid h_t) \;\propto\; P(k) \prod_{i=1}^{t} \pi_k\!\left(a^{\mathrm{opp}}_i \mid s_i\right),
+  \qquad k \in \mathcal{H},
+  \label{eq:filter}
+\end{equation}
+computed in log space. The policy input is the board, the agent's own $\boldsymbol{\omega}$ and
+the full posterior vector over the 15 grid indices (zero outside $\mathcal{H}$), so the agent keeps
+the uncertainty of the estimate rather than a point estimate. The point estimate
+$\hat{\boldsymbol{\omega}} = \boldsymbol{\omega}_{\arg\max_k P(k\mid h_t)}$ is used only for
+reporting. The filter assumes that the opponent's temperature $\tau$ is known. Hypotheses are kept
+at the level of grid indices rather than behaviour groups, because at $\tau>0$ two vectors of the
+same group can assign different probabilities to the same move.
+
+We consider two hypothesis sets. In the headline configuration, $\mathcal{H}$ contains only the
+twelve training opponents, so no information about the test opponents enters training or
+inference. As a sensitivity run, $\mathcal{H}$ is the full grid of 15 vectors, which includes the
+test opponents; this is the most favourable case for inference, since the true opponent is always
+in the support of the posterior.
+
+\subsection{Exact best response and regret}
+
+Knowing the opponent's index $k$, the best any agent can do is computed by expectimax over the
+game tree: at the agent's positions it takes the column of highest expected utility, and at the
+opponent's positions it averages over $\pi_k$. The value at the empty board, $V^{*}_{k}(\boldsymbol{\omega},
+\text{side})$, is the utility of the exact best response; we compute it for every own
+$\boldsymbol{\omega}$, opponent and side in one pass per (opponent, side), with values vectorised
+over own preference vectors. The regret of an agent in a cell is $V^{*}_{k}$ minus its mean
+utility in that cell. This gives the reference ordering
+$\text{best response} \geq \text{oracle} \geq \hat{\boldsymbol{\omega}}\text{ agent} \geq
+\text{MO-PPO}$ expected under H1, in which the gap between the best response and the oracle is
+the cost of the RL approximation and the gap between the oracle and the
+$\hat{\boldsymbol{\omega}}$ agent is the cost of not knowing the opponent.
+
+\paragraph{Information used by each agent.}
+The $\hat{\boldsymbol{\omega}}$ agent uses strictly more prior knowledge than the baselines of
+Obame Obiang and R{\u{a}}dulescu: it has access to the exact policy of every hypothesis. This is
+deliberate. It isolates the question of whether \emph{preference information} helps from the
+question of whether it can be \emph{learned}: if the exact likelihood does not identify the
+opponent, a learned inference module will not either.

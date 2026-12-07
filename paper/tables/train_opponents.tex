@@ -1,0 +1,15 @@
+\begin{table}[t]
+  \centering
+  \small
+  \caption{In-distribution check on the twelve training opponents (same protocol). The exact best response obtains $+0.169$. $\Delta$: paired difference to MO-PPO over cells, with a bootstrap 95\% CI.}
+  \label{tab:train}
+  \begin{tabular}{lccc}
+    \toprule
+    Agent & Utility & Regret & $\Delta$ \\
+    \midrule
+    MO-PPO & +0.086 $\pm$ 0.012 & 0.083 $\pm$ 0.012 & -- \\
+    Oracle (true opponent $\boldsymbol{\omega}$) & +0.083 $\pm$ 0.014 & 0.086 $\pm$ 0.014 & -0.003 [-0.004, -0.001] \\
+    $\hat{\boldsymbol{\omega}}$ agent ($\mathcal{H}$ = train) & +0.085 $\pm$ 0.006 & 0.084 $\pm$ 0.006 & -0.001 [-0.003, +0.001] \\
+    \bottomrule
+  \end{tabular}
+\end{table}

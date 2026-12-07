@@ -1,6 +1,53 @@
 \section{Introduction}
 \label{sec:introduction}
-% TODO: POMDPs need memory; DTQN only sees the last K observations;
-% cues older than the window are lost. Contribution: a pluggable
-% kNN episodic memory that extends DTQN's reach without growing K.
-% refs: \cite{kaelbling1998pomdp,hausknecht2015drqn,esslinger2022dtqn,wu2022memorizing}
+
+In multi-objective multi-agent settings, each agent cares about several objectives at once and
+trades them off according to its own preferences~\cite{radulescu2020momadm,hayes2022practical}.
+Under a linear utility, these preferences are a weight vector $\boldsymbol{\omega}$ on the
+probability simplex, and two players of the same game can pursue very different goals: one may
+only want to win, another may accept a slower or less certain win in exchange for controlling more
+of the board. Knowing what the opponent values is therefore a natural ingredient of a good
+response.
+
+Opponent modelling in reinforcement learning (RL) has mostly been framed as predicting the
+opponent's next action~\cite{he2016opponent,albrecht2018survey}. Obame Obiang and
+R{\u{a}}dulescu~\cite{obiang2026opponent} recently brought this view to multi-objective
+multi-agent RL (MOMARL) in sequential games: their MO-PPO-OM agent adds a network that predicts the
+opponent's next move in MO-Connect4, and reports no gain over MO-PPO without an opponent model.
+Their learning-aware variants, in turn, assume that the opponent's utility is known, and they note
+that the peer's objective cannot in general be identified from actions alone.
+
+This paper asks whether the opponent's \emph{preferences} can be inferred from its moves and used
+by the agent. Instead of predicting the next column, the agent maintains a belief over the
+opponent's preference vector $\hat{\boldsymbol{\omega}}$ and conditions its policy on
+$(\boldsymbol{\omega}, \hat{\boldsymbol{\omega}})$. We test the following hypothesis.
+
+\paragraph{H1.} Against opponents whose preferences were not seen during training, an agent that
+infers $\hat{\boldsymbol{\omega}}$ and conditions its policy on it achieves higher utility than
+MO-PPO without an opponent model.
+
+To make the question precise, we work on a board small enough to be solved exactly. On the
+$4\times4$ MO-Connect4 board with three objectives per player (win, win fast and column control),
+backward induction gives, for each of the 15 preference vectors of a regular simplex grid, the
+exact value of every move in all 134{,}289 non-terminal positions. These tables define a population
+of near-optimal opponents with known preferences, and they let the agent's inference module use the
+true likelihood of each move instead of a learned approximation.
+
+Our contributions are:
+\begin{itemize}
+  \item an exactly solved multi-objective benchmark: MO-Connect4 $4\times4$ with 15 opponents of
+        known preferences, the exact best response against each of them, a behaviour-grouped
+        train/test split with cross-validation, and a shared evaluation harness;
+  \item an $\hat{\boldsymbol{\omega}}$ agent that combines an exact Bayesian filter over the
+        opponent's preference vector with a PPO policy conditioned on the posterior;
+  \item an empirical answer to H1 on this benchmark, with the regret decomposed into the cost of
+        the RL approximation and the cost of not knowing the opponent: the
+        $\hat{\boldsymbol{\omega}}$ agent gains little over MO-PPO, an oracle with the true
+        preferences gains nothing, and a single $4\times4$ game does not contain enough evidence
+        to identify the opponent.
+\end{itemize}
+
+Section~\ref{sec:background} reviews multi-objective games and the environment.
+Section~\ref{sec:related-work} positions the work. Section~\ref{sec:method} describes the solver,
+opponents and agents, Section~\ref{sec:experimental-setup} the protocol, and
+Section~\ref{sec:results} the results, which are discussed in Section~\ref{sec:discussion}.

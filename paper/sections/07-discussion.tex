@@ -1,4 +1,65 @@
 \section{Discussion}
 \label{sec:discussion}
-% TODO: Interpretation, limitations, threats to validity.
-% refs: \cite{wu2022memorizing,dai2019transformerxl,parisotto2020gtrxl}
+
+The exact solver lets us decompose the null result for H1 into its parts. Following the expected
+ordering of Section~\ref{sec:method}, the gap between the exact best response and the oracle is
+the cost of the RL approximation, and the gap between the oracle and the
+$\hat{\boldsymbol{\omega}}$ agent is the cost of not knowing the opponent. Our results show that
+the first gap dominates and that the second is not the binding constraint.
+
+\paragraph{First bottleneck: the policy does not use preference information.}
+The oracle receives exactly what preference inference aims to recover, yet it is no better than
+MO-PPO even on the training opponents, where its input is in-distribution
+(Table~\ref{tab:train}), while the exact best response obtains twice the utility of every learning
+agent. A better estimate $\hat{\boldsymbol{\omega}}$ cannot help a policy that does not exploit
+the true $\boldsymbol{\omega}$. Several properties of the training setup plausibly contribute:
+the policy is a small feed-forward network; the learning rate prescribed
+by~\cite{obiang2026opponent} lowers the mean policy entropy from about $1.1$ to $0.25$ nats
+within the first $5\times10^4$ steps (and to $0.05$ by the end), which ends exploration early; and the training signal is a single scalar at
+the end of a short game, averaged over 15 own preference vectors and 12 opponents, so the
+opponent-specific part of the return is a small fraction of its variance. Which of these matters
+most is left for the extended version; the regret decomposition makes the question measurable.
+
+\paragraph{Second bottleneck: one game carries little evidence.}
+The filter uses the exact likelihood of every move under every hypothesis, which is the best any
+inference module could do given the opponent model, and still the posterior barely moves within
+one game (Table~\ref{tab:identifiability}). Two properties of the $4\times4$ board explain this:
+the game is short (at most eight opponent moves), and near-optimal opponents with different
+preferences agree on most moves, so the few positions that separate them are often not reached.
+Identification does become possible over repeated games (Table~\ref{tab:multigame}), but it takes
+tens of them. Even an agent that could exploit the true $\boldsymbol{\omega}$ would therefore
+receive, within one game, a posterior close to the prior. Including the true test opponent in the
+hypothesis set changes nothing, which is consistent with this reading: the bottleneck is how fast
+evidence accumulates, not whether the right hypothesis is available.
+
+\paragraph{The gain that exists.}
+Despite both bottlenecks, the $\hat{\boldsymbol{\omega}}$ agent is never worse than MO-PPO and is
+better in two of the four cross-validation folds, and it outperforms the oracle on the test
+opponents. Since the posterior carries little information about the opponent's identity, the gain
+is unlikely to come from recognising the opponent. Two other readings fit the data. The posterior
+is a function of the opponent's moves so far, so it acts as a compact summary of the game history,
+which a feed-forward policy otherwise lacks. And unlike the oracle's input, the posterior of an
+unseen opponent is a mixture of familiar hypotheses, which keeps the policy's input inside the
+training distribution. Separating these explanations, for instance with a control agent whose
+input is a history summary that carries no preference information, is a natural next experiment.
+
+\paragraph{Threats to validity.}
+\begin{itemize}
+  \item \emph{Seeds and statistics.} With 5 seeds the confidence intervals over seeds are wide; an
+        effect of $+0.01$ is not detectable at that level. The paired cell-level test is more
+        sensitive but does not account for retraining variance.
+  \item \emph{Policy class and budget.} All conclusions about the oracle and the
+        $\hat{\boldsymbol{\omega}}$ agent are conditional on the architecture and hyperparameters
+        of~\cite{obiang2026opponent}; a different learner could exploit preference information
+        that ours ignores.
+  \item \emph{Known temperature.} The filter assumes the opponent's $\tau$. A mismatched
+        temperature would miscalibrate the posterior; we did not test this.
+  \item \emph{Opponent model.} Each opponent's policy comes from solving the game against an
+        agent with the \emph{same} preferences. Opponents that model the agent's actual
+        preferences would need different tables.
+  \item \emph{Evaluation protocol.} Agents are evaluated with their greedy policy and only on own
+        preference vectors of the training grid.
+  \item \emph{Random agent in the identifiability checks.} The identification analyses use a
+        random agent. A trained agent visits different positions, which could make the
+        opponent's moves more or less informative.
+\end{itemize}

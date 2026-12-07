@@ -1,2 +1,55 @@
 \section{Experimental Setup}
 \label{sec:experimental-setup}
+
+\paragraph{Opponents.}
+All opponents use $\tau = 0.1$ in Eq.~\ref{eq:opponent}. Training episodes sample the opponent
+uniformly from the twelve training opponents; evaluation uses the three held-out test opponents.
+Each training episode also samples the agent's own $\boldsymbol{\omega}$ uniformly from the 15-point
+grid and its side uniformly.
+
+\paragraph{Training.}
+Each agent is trained for $2\times10^6$ environment steps with 5 independent seeds. PPO
+hyperparameters follow Appendix~A of~\cite{obiang2026opponent}: 4 parallel environments,
+rollouts of 256 steps, 4 minibatches, 4 epochs per update, learning rate $0.01$ with linear decay,
+$\gamma = 1$, GAE $\lambda = 0.95$, clipping $0.2$, entropy coefficient $0.01$, value coefficient
+$0.5$ and gradient-norm clipping at $0.5$. We train four agents: MO-PPO, the oracle, the
+$\hat{\boldsymbol{\omega}}$ agent with training hypotheses, and the $\hat{\boldsymbol{\omega}}$
+agent with full-grid hypotheses. A uniformly random agent gives a lower reference.
+
+\paragraph{Evaluation.}
+Every trained agent plays its greedy (arg-max) policy for 100 games in each cell of
+15 own preference vectors $\times$ 3 test opponents $\times$ 2 sides, i.e.\ 9{,}000 games per seed.
+Opponents keep sampling from their softmax policies. We report the mean utility
+$\boldsymbol{\omega}^\top\mathbf{R}$ under the agent's own $\boldsymbol{\omega}$ and the win, draw
+and loss rates. Metrics are averaged over cells within each seed, and the $\pm$ values are 95\%
+confidence intervals of the mean over the 5 seeds (Student's $t$, 4 degrees of freedom). They
+therefore measure variation between independently trained agents, not game-level noise. The same
+harness and the same random seeds per cell are used for all agents, so cells are paired across
+agents: we also report the paired difference to MO-PPO over the 90 cells (each averaged over
+seeds), with a bootstrap 95\% CI (10{,}000 resamples) and a Wilcoxon signed-rank test. Regret is
+computed per cell against the exact best response (Section~\ref{sec:method}).
+
+\paragraph{Cross-validation.}
+To check that the conclusions do not depend on which opponents are held out, we partition the 12
+behaviour groups into four disjoint folds. Fold 0 is the headline split; the other nine groups are
+shuffled with the same seed and cut into three further folds of three groups each. For folds 1--3
+we retrain MO-PPO and the $\hat{\boldsymbol{\omega}}$ agent (5 seeds each) on the remaining
+groups and evaluate them on the held-out ones with the same protocol.
+
+\paragraph{Identifiability check.}
+Independently of any learned policy, we measure how well the filter of Eq.~\ref{eq:filter} can
+identify the opponent within a single game. For each of the 15 grid opponents, a uniformly random
+agent plays 100 games, and we record the posterior mass that the filter (with full-grid hypotheses)
+assigns to the opponent's true behaviour group after 1, 2, 4 and 8 opponent moves. A $4\times4$
+game has at most 8 opponent moves. We call a game \emph{identified} when this mass reaches $0.9$,
+and repeat the check for $\tau \in \{0, 0.02, 0.05, 0.1\}$, where $\tau=0$ is the deterministic
+opponent with uniform tie-breaking. Finally, to measure how much evidence identification needs,
+we carry the posterior across consecutive games against the same opponent (random agent and
+random side in each game, $\tau = 0.1$, 50 sequences of 30 games per opponent).
+
+\paragraph{Reproducibility.}
+The solver, environment, agents, evaluation harness and scripts that produce every number and
+figure in this paper are available in the project repository.%
+\footnote{\url{https://github.com/AndersonGACFilho/opponent-preference-inference}}
+Each training run takes about 15 minutes on one CPU core; the 50 runs of the study take about
+two hours on a 12-core CPU, and the exact best response for all 450 cells a few minutes.
