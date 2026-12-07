@@ -8,10 +8,13 @@
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
 \usepackage{nicefrac}
 \usepackage{microtype}
 \usepackage{fancyhdr}
 \usepackage{graphicx}
+\usepackage{multirow}
 
 \graphicspath{{media/}}
 
@@ -21,7 +24,7 @@
 \rhead{\textit{}}
 \fancyhead[LO]{Opponent Preference Inference}
 
-\title{Opponent Preference Inference}
+\title{Opponent Preference Inference in Multi-Objective Board Games:\\Beyond Action Prediction}
 
 \author{
   Anderson G. A. C. Filho,
@@ -41,12 +44,11 @@
 \maketitle
 
 \begin{abstract}
-% TODO: Summarize the problem, proposed approach,
-% experimental setup, main results, and contributions.
+\input{sections/00-abstract}
 \end{abstract}
 
 \keywords{Opponent Modeling \and Preference Inference \and
-Multi-Agent Reinforcement Learning \and Reinforcement Learning}
+Multi-Objective Reinforcement Learning \and Multi-Agent Reinforcement Learning}
 
 \input{sections/01-introduction}
 \input{sections/02-background}

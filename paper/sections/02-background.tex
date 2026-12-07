@@ -1,5 +1,42 @@
 \section{Background}
 \label{sec:background}
-% TODO: Essentials of RL for a DL audience: MDP/POMDP, Q-learning,
-% DQN (replay buffer, target network), DRQN and DTQN.
-% refs: \cite{sutton2018rl,kaelbling1998pomdp,mnih2015dqn,vanhasselt2016ddqn,hausknecht2015drqn,esslinger2022dtqn,vaswani2017attention}
+
+\paragraph{Multi-objective games.}
+A two-player multi-objective stochastic game extends a Markov game with a vector reward
+$\mathbf{r}_i \in \mathbb{R}^d$ for each player $i$~\cite{radulescu2020momadm}; it is the
+multi-agent counterpart of the multi-objective MDP~\cite{roijers2013survey}. Each player maps
+returns to a scalar through a utility function $u_i$. With a linear utility
+$u_i(\mathbf{R}) = \boldsymbol{\omega}_i^\top \mathbf{R}$, where $\boldsymbol{\omega}_i$ lies on the
+probability simplex $\Delta^{d-1}$, the scalarised expected return (SER) and the expected
+scalarised return (ESR) criteria coincide~\cite{hayes2022practical}, so each player simply
+maximises the expectation of $\boldsymbol{\omega}_i^\top \mathbf{R}$. When two players hold
+different $\boldsymbol{\omega}$, the scalarised game is in general not zero-sum even if the
+underlying vector rewards are.
+
+\paragraph{MO-Connect4.}
+MO-Connect4, from the MOMAland benchmark suite~\cite{felten2024momaland}, is Connect Four with a
+vector reward. Two players alternately drop a piece in one of the columns, and four in a row wins.
+We use three objectives per player, all given at the end of the game from the player's point of
+view:
+\begin{enumerate}
+  \item \emph{win}: $+1$ for a win, $-1$ for a loss, $0$ for a draw;
+  \item \emph{win fast}: $\pm(1 - n/N)$ for the winner and loser, where $n$ is the number of moves
+        played and $N$ the number of cells, and $0$ for a draw;
+  \item \emph{column control}: the average over columns of $+1$ if the player has more pieces than
+        the opponent in that column, $-1$ if fewer, and $0$ on a tie.
+\end{enumerate}
+The first two objectives reproduce MOMAland's win and speed rewards; the third averages MOMAland's
+per-column rewards. The vector rewards of the two players are opposite.
+
+\paragraph{Backward induction.}
+A finite game of perfect information can be solved by backward induction: starting from terminal
+positions, each player chooses the move that maximises their own utility given the continuation.
+For a pair $(\boldsymbol{\omega}_X, \boldsymbol{\omega}_O)$ this yields a subgame-perfect
+equilibrium (SPE). When $\boldsymbol{\omega}_X = \boldsymbol{\omega}_O$, the scalarised game is
+zero-sum and the SPE coincides with minimax.
+
+\paragraph{Proximal policy optimisation.}
+PPO~\cite{schulman2017ppo} is an on-policy actor-critic method that maximises a clipped surrogate
+of the policy-gradient objective, using generalised advantage estimates. MO-PPO, as used by Obame Obiang
+and R{\u{a}}dulescu~\cite{obiang2026opponent}, is PPO whose input includes the agent's own
+$\boldsymbol{\omega}$ and whose reward is the scalarised return $\boldsymbol{\omega}^\top\mathbf{R}$.

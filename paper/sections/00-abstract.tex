@@ -1,4 +1,16 @@
-% TODO: Problem (memory beyond the DTQN context window in POMDPs),
-% approach (kNN retrieval over past K/V, as in Memorizing Transformers),
-% setup (Passive/Noisy T-Maze, Associative Corridor), main results.
-% refs: \cite{esslinger2022dtqn,wu2022memorizing}
+In multi-objective multi-agent games, each player trades off several objectives through a
+preference vector $\boldsymbol{\omega}$, yet opponent modelling in this setting has so far
+predicted the opponent's next action. We study whether an agent benefits from inferring the
+opponent's \emph{preferences} instead. On MO-Connect4 $4\times4$ with three objectives (win, win
+fast, column control), we solve the game exactly for 15 preference vectors, which gives a
+population of near-optimal opponents with known preferences and an exact best response against
+each, hence an exact regret. Our agent keeps a Bayesian posterior over the opponent's preference
+vector, computed from the exact likelihood of its moves, and conditions a PPO policy on it.
+Against held-out opponents it is never worse than MO-PPO and is slightly better in two of four
+cross-validation splits (at most $+0.012$ utility), but the gain stays within the variance between
+training seeds. The regret decomposition explains why. An oracle given the opponent's true
+preferences is no better than MO-PPO, even on opponents seen in training, while the exact best
+response obtains twice their utility; and within one game the posterior on the true opponent
+rises only from $0.10$ to $0.16$, so identification needs tens of games. Preference inference is
+thus limited first by a policy that does not exploit preference information and second by how
+little evidence a short game provides.

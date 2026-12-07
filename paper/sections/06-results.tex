@@ -1,2 +1,134 @@
 \section{Results}
 \label{sec:results}
+
+\input{tables/main_results}
+
+\paragraph{All learning agents learn, and learn at the same rate.}
+Figure~\ref{fig:learning} shows the training curves. MO-PPO, the oracle and the
+$\hat{\boldsymbol{\omega}}$ agents start at a mean training utility of about $-0.18$, cross zero
+before $10^5$ steps and plateau at about $+0.085$ after $2\times10^6$ steps; the curves overlap
+throughout. The final policy entropy is low (about $0.04$--$0.06$ nats), so all policies are close
+to deterministic, which is consistent with the high learning rate prescribed
+by~\cite{obiang2026opponent}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.75\linewidth]{learning_curves.png}
+  \caption{Mean training utility (moving average over 20 PPO updates) against the training
+  opponents. Lines: mean over 5 seeds; bands: minimum to maximum over seeds.}
+  \label{fig:learning}
+\end{figure}
+
+\paragraph{Inferring preferences gives a small gain that does not reach the seed-level
+confidence intervals.}
+Table~\ref{tab:main} reports the results on the held-out test opponents. All learning agents beat
+the random agent by a wide margin. The $\hat{\boldsymbol{\omega}}$ agent reaches a mean utility
+of $+0.155$ against $+0.143$ for MO-PPO, wins more often and loses about half as often, but the
+95\% confidence intervals over training seeds overlap. Because every agent plays exactly the same
+cells with the same random seeds, the comparison can also be paired at the cell level (own
+$\boldsymbol{\omega}$ $\times$ opponent $\times$ side, averaged over seeds). The paired difference
+is $+0.012$ (bootstrap 95\% CI $[+0.005, +0.020]$, Wilcoxon $p = 0.003$), and the
+$\hat{\boldsymbol{\omega}}$ agent is better in 68\% of the 90 cells. The paired test holds the
+cells fixed but not the training seeds, so it measures how consistent the gain is across game
+situations, not how robust it is to retraining. Giving the filter the full grid as hypotheses, so
+that the true test opponent is always in the support of the posterior, changes almost nothing:
+$+0.154$ utility and a paired difference of $+0.011$ ($[+0.005, +0.017]$, better in 74\% of cells).
+
+\paragraph{Perfect preference information does not help either.}
+The oracle, which receives the opponent's true $\boldsymbol{\omega}$, does \emph{worse} than
+MO-PPO on the test opponents: $+0.130$ utility, and a paired difference of $-0.013$
+($[-0.020, -0.006]$, $p = 0.001$). The test preference vectors never appear in the oracle's input
+during training, and $(0, 1, 0)$ lies outside the convex hull of the training vectors (none puts
+more than $0.75$ on \emph{win fast}), so this is partly a failure to extrapolate. Table~\ref{tab:train} rules out that this is the
+whole story: on the training opponents, whose $\boldsymbol{\omega}$ the oracle has seen millions
+of times, it is still no better than MO-PPO ($+0.083$ against $+0.086$; paired $-0.003$). The
+$\hat{\boldsymbol{\omega}}$ agent is also indistinguishable from MO-PPO there. The expected
+ordering oracle $\geq$ $\hat{\boldsymbol{\omega}}$ agent $\geq$ MO-PPO therefore does not hold:
+with this policy class and training budget, the agent does not exploit preference information even
+when it is exact.
+
+\input{tables/train_opponents}
+
+\paragraph{There is a lot of room for improvement.}
+The exact best response against the test opponents obtains a mean utility of $+0.333$, more than
+twice what any learning agent achieves, so the regret of every agent is large: $0.191$ for MO-PPO,
+$0.203$ for the oracle and $0.178$ for the $\hat{\boldsymbol{\omega}}$ agent. On the training
+opponents the best response obtains $+0.169$ and all agents leave a regret of about $0.085$, i.e.\
+half of the attainable utility. The absence of a large effect therefore cannot be explained by the
+board being too small to reward a better response.
+
+\input{tables/cross_validation}
+
+\paragraph{The gain of the $\hat{\boldsymbol{\omega}}$ agent depends on which opponents are held
+out.}
+Table~\ref{tab:cv} repeats the comparison on four disjoint splits. The paired difference is
+non-negative in all four folds, significant in two (folds 0 and 2, $+0.012$ and $+0.008$), and
+null in the other two ($-0.001$ and $+0.001$). In no fold do the seed-level confidence intervals
+separate. Inferring preferences thus never hurts, but its benefit is small and specific to the
+opponents being faced.
+
+\input{tables/per_opponent}
+
+\paragraph{The direction of the effect depends on the opponent.}
+Table~\ref{tab:per-opponent} and Figure~\ref{fig:regret} split the results by test opponent. The
+$\hat{\boldsymbol{\omega}}$ agent improves on MO-PPO against the two opponents that value winning
+fast (opponents 10 and 11, $+0.027$ and $+0.028$), and is slightly worse against the opponent that
+mostly values column control (opponent 9, $-0.018$). Figure~\ref{fig:heatmaps} shows the same
+pattern cell by cell: the gains against opponents 10 and 11 are concentrated on agents that value
+winning, and the losses against opponent 9 are spread over most own preference vectors. Utility
+also falls steadily as the agent's own weight moves from \emph{win} to \emph{column control}, for
+every agent, because a column-oriented agent has less to gain from the game outcome.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.75\linewidth]{regret_by_opponent.png}
+  \caption{Regret against the exact best response, per test opponent (lower is better). Error
+  bars: 95\% CI over 5 seeds.}
+  \label{fig:regret}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{utility_heatmaps.png}
+  \caption{Mean test utility per own preference vector (rows) and test opponent (columns), for
+  MO-PPO and the $\hat{\boldsymbol{\omega}}$ agent ($\mathcal{H}$ = train), and their difference.}
+  \label{fig:heatmaps}
+\end{figure}
+
+\input{tables/identifiability}
+
+\paragraph{One game does not identify the opponent.}
+Table~\ref{tab:identifiability} and Figure~\ref{fig:identification} measure how much the filter
+learns about the opponent within a single game, independently of any policy. After the first
+opponent move the posterior equals the prior: all opponents open the same way. After the 8 moves
+that a $4\times4$ game allows at most, the mean mass on the true behaviour group grows only from
+$0.102$ to $0.163$ at $\tau = 0.1$, and no game reaches $0.9$. Lowering the temperature barely
+helps: even against deterministic opponents ($\tau = 0$), only 3.7\% of the games identify the
+opponent.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{inference_quality.png}
+  \caption{Posterior mass on the true behaviour group after 1, 2, 4 and 8 opponent moves within
+  one game (random agent, $\tau=0.1$). Grey: each of the 15 opponents; blue: mean.}
+  \label{fig:identification}
+\end{figure}
+
+\input{tables/multi_game}
+
+\paragraph{Identification needs tens of games.}
+Carrying the posterior over repeated games against the same opponent
+(Table~\ref{tab:multigame}, Figure~\ref{fig:multigame}) shows that the evidence does accumulate,
+but slowly: the mean mass on the true group is $0.36$ after 10 games and $0.55$ after 30, and only
+16\% of the 30-game sequences pass $0.9$. The three test opponents are among the easiest to
+identify ($0.67$ to $0.86$ after 30 games), yet still well short of certainty within the horizon a
+single-game agent can use.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.7\linewidth]{multi_game_identification.png}
+  \caption{Posterior mass on the true behaviour group over repeated games against the same
+  opponent, with the posterior carried across games (random agent, $\tau=0.1$, mean of 50
+  sequences). Coloured: test opponents; grey: other grid opponents; black: mean of all 15.}
+  \label{fig:multigame}
+\end{figure}

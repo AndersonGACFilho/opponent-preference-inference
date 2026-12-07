@@ -53,3 +53,28 @@ def train_test_split(
     train = sorted(k for i, g in enumerate(groups) if i not in test_group_ids for k in g)
     test = sorted(k for i, g in enumerate(groups) if i in test_group_ids for k in g)
     return train, test
+
+
+def group_folds(
+    tables: QTables,
+    n_test_groups: int = DEFAULT_N_TEST_GROUPS,
+    seed: int = DEFAULT_SEED,
+) -> List[Tuple[List[int], List[int]]]:
+    """Disjoint (train, test) folds over behaviour groups, for cross-validation.
+
+    Fold 0 is exactly `train_test_split(tables, n_test_groups, seed)`, so the headline split is
+    one of the folds. The remaining groups are shuffled with the same seed and cut into further
+    folds of `n_test_groups` groups each (a last incomplete fold is dropped). Every fold's test
+    groups are disjoint from every other fold's.
+    """
+    groups = behaviour_groups(tables)
+    _, first_test = train_test_split(tables, n_test_groups, seed)
+    rest = [i for i, g in enumerate(groups) if g[0] not in first_test]
+    rng = np.random.default_rng(seed)
+    rest = [rest[i] for i in rng.permutation(len(rest))]
+    test_sets = [first_test] + [
+        sorted(k for i in rest[s:s + n_test_groups] for k in groups[i])
+        for s in range(0, len(rest) - n_test_groups + 1, n_test_groups)
+    ]
+    every = list(range(len(tables.weights)))
+    return [(sorted(set(every) - set(test)), test) for test in test_sets]

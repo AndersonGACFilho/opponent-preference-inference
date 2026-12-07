@@ -1,6 +1,37 @@
 \section{Related Work}
 \label{sec:related-work}
-% TODO: Recurrent and transformer-based agents (DRQN, DTQN, GTrXL),
-% memory-augmented transformers (Memorizing Transformers,
-% Transformer-XL), episodic memory in RL.
-% refs: \cite{hausknecht2015drqn,esslinger2022dtqn,parisotto2020gtrxl,wu2022memorizing,dai2019transformerxl}
+
+\paragraph{Opponent modelling.}
+Albrecht and Stone~\cite{albrecht2018survey} survey methods that model other agents, from policy
+reconstruction and type-based reasoning to plan and goal recognition. In deep RL,
+DRON~\cite{he2016opponent} learns features of the opponent jointly with the
+agent's value function, and theory-of-mind networks~\cite{rabinowitz2018tom} infer latent
+characteristics of other agents from their past behaviour. Learning-aware methods such as
+LOLA~\cite{foerster2018lola} and Meta-MAPG~\cite{kim2021metamapg} go further and model how the
+opponent \emph{learns}, which requires access to the opponent's objective. Hernandez-Leal et
+al.~\cite{hernandezleal2019survey} review these directions in multi-agent deep RL.
+
+\paragraph{Type-based reasoning.}
+Our inference module is closest to type-based methods, where the agent keeps a posterior over a
+finite set of hypothesised behaviours and best-responds to it. Albrecht et
+al.~\cite{albrecht2016belief} study how the correctness of the hypothesis set affects such
+posteriors; this is directly relevant here, because our test opponents are, by design, outside the
+hypothesis set of the headline agent.
+
+\paragraph{Preference and reward inference.}
+Inverse RL recovers a reward function from demonstrations~\cite{ng2000irl}, and Bayesian
+IRL~\cite{ramachandran2007birl} maintains a posterior over rewards given a model of how the
+demonstrator acts. Inverse planning~\cite{baker2009action} uses the same principle to infer goals
+from observed actions. In multi-objective RL, Lu et al.~\cite{lu2024dwpi} infer the preference
+weights behind demonstrations with a learned model. These works infer preferences offline from
+demonstrations; we infer them online, within a single game, from the moves of an adversary.
+
+\paragraph{Opponent modelling in MOMARL.}
+R{\u{a}}dulescu et al.~\cite{radulescu2020momadm} give a utility-based taxonomy of multi-objective
+multi-agent decision making, and MOMAland~\cite{felten2024momaland} provides the benchmark
+environments we build on. Obame Obiang and R{\u{a}}dulescu~\cite{obiang2026opponent} are the first to
+study opponent modelling in sequential MOMARL. They compare MO-PPO, MO-PPO with a next-action
+opponent model (MO-PPO-OM), and learning-aware methods on MO-Connect4 with fixed per-player
+utilities. Our work differs in three ways: (i) we model the opponent's preference vector instead of
+its next action; (ii) we evaluate on opponents whose preferences were held out during training; and
+(iii) we use a board small enough to compute exact opponent policies.

@@ -1,3 +1,30 @@
 \section{Conclusion}
 \label{sec:conclusion}
-% TODO: Summary of contributions, findings and future work.
+
+We asked whether an agent in a multi-objective board game benefits from inferring the preference
+vector of its opponent rather than predicting its next action. On an exactly solved $4\times4$
+MO-Connect4 with three objectives and fifteen opponents of known preferences, an agent that keeps
+an exact Bayesian posterior over the opponent's preferences and conditions its PPO policy on it is
+never worse than MO-PPO, and is slightly better in two of four cross-validation splits, but the
+gain does not exceed the variance between training seeds. Hypothesis H1 is therefore not
+confirmed.
+
+The exact solver shows where the difficulty lies. The exact best response obtains about twice the
+utility of every learning agent, so the game does reward a better response. An oracle with the
+opponent's true preferences captures none of this gap, even against opponents seen in training,
+so the first limit is a policy that does not exploit preference information. The second is
+information: a single game moves the posterior on the true opponent from $0.10$ to $0.16$, and
+identification needs tens of games.
+
+These findings suggest four directions for the extended version. (i) Make preference information
+usable: study which properties of the learner (architecture, learning rate, exploration, credit
+assignment) prevent the oracle from exploiting it, and use the oracle's regret as the test. (ii)
+Lengthen the horizon: carry the posterior across repeated games against the same opponent, where
+identification becomes possible. (iii) Test whether the gain of the $\hat{\boldsymbol{\omega}}$
+agent comes from preference information or from summarising the game history, with a control
+agent whose input carries no preference information. (iv) Move to settings where preferences
+change behaviour earlier and more often: a larger board ($5\times4$), MO-Breakthrough, learning
+opponents and non-linear utilities, together with the MO-PPO-OM baseline of Obame Obiang and
+R{\u{a}}dulescu~\cite{obiang2026opponent}. Throughout, the regret decomposition (exact best
+response, oracle, inference agent, MO-PPO) should remain the standard way to report opponent
+modelling in small solvable games.

@@ -1,0 +1,16 @@
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Cross-validation over behaviour groups. Each fold holds out different opponents (grid indices). Utility: mean $\pm$ 95\% CI over 5 seeds. $\Delta$: paired difference ($\hat{\boldsymbol{\omega}}$ agent $-$ MO-PPO) over cells, with a bootstrap 95\% CI, and the Wilcoxon signed-rank $p$-value.}
+  \label{tab:cv}
+  \begin{tabular}{llcccc}
+    \toprule
+    Fold & Test opponents & MO-PPO & $\hat{\boldsymbol{\omega}}$ agent & $\Delta$ & $p$ \\
+    \midrule
+    0 & 9, 10, 11 & +0.143 $\pm$ 0.027 & +0.155 $\pm$ 0.015 & +0.012 [+0.005, +0.020] & 0.003 \\
+    1 & 2, 5, 7, 8 & +0.040 $\pm$ 0.004 & +0.039 $\pm$ 0.002 & -0.001 [-0.003, +0.001] & 0.997 \\
+    2 & 4, 12, 14 & +0.172 $\pm$ 0.007 & +0.180 $\pm$ 0.006 & +0.008 [+0.003, +0.013] & 0.018 \\
+    3 & 0, 1, 3, 6, 13 & +0.069 $\pm$ 0.009 & +0.071 $\pm$ 0.006 & +0.001 [-0.000, +0.003] & 0.108 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

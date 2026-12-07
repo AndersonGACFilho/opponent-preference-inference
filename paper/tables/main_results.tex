@@ -1,0 +1,17 @@
+\begin{table}[t]
+  \centering
+  \small
+  \caption{Results on the three held-out test opponents (15 own preference vectors $\times$ 3 opponents $\times$ 2 sides $\times$ 100 games per seed). Mean $\pm$ 95\% CI over 5 training seeds; the random agent is a single run. Regret is the exact best-response value minus the agent's utility, per cell.}
+  \label{tab:main}
+  \begin{tabular}{lccccc}
+    \toprule
+    Agent & Utility & Regret & Win & Draw & Loss \\
+    \midrule
+    Random & -0.134 & 0.467 & 0.098 & 0.462 & 0.440 \\
+    MO-PPO & +0.143 $\pm$ 0.027 & 0.191 $\pm$ 0.027 & 0.358 $\pm$ 0.043 & 0.554 $\pm$ 0.044 & 0.088 $\pm$ 0.056 \\
+    Oracle (true opponent $\boldsymbol{\omega}$) & +0.130 $\pm$ 0.037 & 0.203 $\pm$ 0.037 & 0.343 $\pm$ 0.064 & 0.579 $\pm$ 0.038 & 0.077 $\pm$ 0.052 \\
+    $\hat{\boldsymbol{\omega}}$ agent ($\mathcal{H}$ = train) & +0.155 $\pm$ 0.015 & 0.178 $\pm$ 0.015 & 0.407 $\pm$ 0.056 & 0.547 $\pm$ 0.033 & 0.045 $\pm$ 0.037 \\
+    $\hat{\boldsymbol{\omega}}$ agent ($\mathcal{H}$ = full grid) & +0.154 $\pm$ 0.010 & 0.179 $\pm$ 0.010 & 0.386 $\pm$ 0.045 & 0.548 $\pm$ 0.024 & 0.066 $\pm$ 0.043 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

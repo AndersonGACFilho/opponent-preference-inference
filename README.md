@@ -89,7 +89,7 @@ Work is tracked in the [GitHub Project](https://github.com/users/AndersonGACFilh
 |---|---|---|
 | **P1** (Filipe Moura) | Exact solver, policy and best-response tables, results, figures | Results |
 | **P2** | MOMAland consistency test, Gym environment, MO-PPO | Methodology and setup |
-| **P3** | Obiang's thesis, oracle agent | Related work |
+| **P3** (João Augusto) | Obiang's thesis, oracle agent | Related work |
 | **P4** (Anderson Gonçalves) | Professor validation, ω̂ agent, coordination, submission | Introduction, discussion, conclusion, abstract |
 
 ### Conventions
@@ -144,6 +144,34 @@ uv run python scripts/evaluate_agent.py \
 
 # 5. Inspect the learning curve of one seed (every 400th update; entropy is the last column)
 cut -d, -f1-4,8 results/mo_ppo/seed0/train_log.csv | awk 'NR==1 || NR%400==0' | column -s, -t
+```
+
+Full study (all numbers and figures of the paper; about two hours on 12 cores):
+
+```bash
+# Agents on the headline split (fold 0): MO-PPO, oracle, omega-hat (train and full-grid hypotheses)
+for s in 0 1 2 3 4; do
+  uv run python scripts/train_mo_ppo.py --seed $s &
+  uv run python scripts/train_mo_ppo.py --oracle --seed $s &
+  uv run python scripts/train_belief_agent.py --seed $s &
+  uv run python scripts/train_belief_agent.py --hypotheses grid --seed $s &
+done; wait
+# Cross-validation folds 1-3 (MO-PPO and omega-hat), written to results/folds/fold<F>/
+for f in 1 2 3; do for s in 0 1 2 3 4; do
+  uv run python scripts/train_mo_ppo.py --fold $f --seed $s &
+  uv run python scripts/train_belief_agent.py --fold $f --seed $s &
+done; wait; done
+# Evaluation: for each agent directory, --opponents test (and train), with --fold F for folds
+uv run python scripts/evaluate_agent.py --checkpoints results/oracle/seed*/policy.pt \
+    --opponents test --out results/oracle/eval_test.csv
+# Exact best response, identification checks, tables and figures
+uv run python scripts/best_response.py --tau 0.1
+for t in 0 0.02 0.05 0.1; do uv run python scripts/phase0_identification.py --games 100 --tau $t \
+    --out results/phase0_identification_tau$t.csv; done
+cp results/phase0_identification_tau0.1.csv results/phase0_identification.csv
+uv run python scripts/multi_game_identification.py --games 30 --repeats 50
+uv run python scripts/make_tables.py      # writes paper/tables/*.tex
+uv run python scripts/plot_results.py     # writes results/figures/*.png (copied to paper/media/)
 ```
 
 `evaluate_agent.py` options: `--opponents {train,test,all}`, `--games N` (per cell), `--tau T`
