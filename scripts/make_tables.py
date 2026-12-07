@@ -105,6 +105,7 @@ def main_results(df: pd.DataFrame) -> str:
     return "\n".join([
         r"\begin{table}[t]",
         r"  \centering",
+        r"  \small",
         r"  \caption{Results on the three held-out test opponents (15 own preference vectors"
         r" $\times$ 3 opponents $\times$ 2 sides $\times$ 100 games per seed). Mean $\pm$ 95\%"
         r" CI over 5 training seeds; the random agent is a single run. Regret is the exact"
@@ -132,11 +133,13 @@ def per_opponent(df: pd.DataFrame, weights) -> str:
         cells = [fmt(stats.loc[(a, k), "mean_utility_mean"], stats.loc[(a, k), "mean_utility_ci95"],
                      signed=True) for a in agents]
         rows.append(f"{k} & $({w})$ & " + " & ".join(cells) + r" \\")
+    short = {"oracle": "Oracle"}
     header = " & ".join(["Opponent", r"$\boldsymbol{\omega}$"] +
-                        [AGENTS[a].replace(" agent", "") for a in agents])
+                        [short.get(a, AGENTS[a].replace(" agent", "")) for a in agents])
     return "\n".join([
         r"\begin{table}[t]",
         r"  \centering",
+        r"  \small",
         r"  \caption{Mean test utility per opponent ($\boldsymbol{\omega}$ = win, win fast,"
         r" column control). Mean $\pm$ 95\% CI over 5 seeds.}",
         r"  \label{tab:per-opponent}",
@@ -163,6 +166,7 @@ def identifiability(results: Path) -> str:
     return "\n".join([
         r"\begin{table}[t]",
         r"  \centering",
+        r"  \small",
         r"  \caption{Identifiability within one game. Posterior mass on the opponent's true"
         r" behaviour group after $t$ opponent moves, averaged over the 15 grid opponents (100"
         r" games each, random agent, full-grid hypotheses), and fraction of games in which the"
@@ -194,11 +198,12 @@ def cross_validation(results: Path) -> tuple[str, list[dict]]:
         records.append({"fold": fold, **pr})
         rows.append(" & ".join([
             str(fold), ", ".join(map(str, test_ids)), fmt(*mo, signed=True), fmt(*be, signed=True),
-            rf"{pr['mean']:+.3f} [{pr['lo']:+.3f}, {pr['hi']:+.3f}]", f"{pr['p']:.2f}",
+            rf"{pr['mean']:+.3f} [{pr['lo']:+.3f}, {pr['hi']:+.3f}]", f"{pr['p']:.3f}",
         ]) + r" \\")
     table = "\n".join([
         r"\begin{table}[t]",
         r"  \centering",
+        r"  \small",
         r"  \caption{Cross-validation over behaviour groups. Each fold holds out different"
         r" opponents (grid indices). Utility: mean $\pm$ 95\% CI over 5 seeds. $\Delta$: paired"
         r" difference ($\hat{\boldsymbol{\omega}}$ agent $-$ MO-PPO) over cells, with a bootstrap"
@@ -218,6 +223,46 @@ def cross_validation(results: Path) -> tuple[str, list[dict]]:
     return table, records
 
 
+def train_opponents(results: Path) -> str:
+    """In-distribution check: utility and regret on the training opponents."""
+    frames = []
+    for agent in ("mo_ppo", "oracle", "belief"):
+        path = results / agent / "eval_train.csv"
+        if path.exists():
+            df = pd.read_csv(path)
+            frames.append(df[df["agent"] == agent])
+    df = add_regret(pd.concat(frames, ignore_index=True), results)
+    rows = []
+    for agent in ("mo_ppo", "oracle", "belief"):
+        sub = df[df["agent"] == agent]
+        if sub.empty:
+            continue
+        line = [AGENTS[agent], fmt(*seed_ci(sub, "mean_utility"), signed=True),
+                fmt(*seed_ci(sub, "regret"))]
+        line.append("--" if agent == "mo_ppo" else
+                    "{mean:+.3f} [{lo:+.3f}, {hi:+.3f}]".format(**paired(df, agent)))
+        rows.append(" & ".join(line) + r" \\")
+    br = df.drop_duplicates(CELL)["br_value"].mean()
+    return "\n".join([
+        r"\begin{table}[t]",
+        r"  \centering",
+        r"  \small",
+        r"  \caption{In-distribution check on the twelve training opponents (same protocol)."
+        rf" The exact best response obtains ${br:+.3f}$. $\Delta$: paired difference to MO-PPO"
+        r" over cells, with a bootstrap 95\% CI.}",
+        r"  \label{tab:train}",
+        r"  \begin{tabular}{lccc}",
+        r"    \toprule",
+        r"    Agent & Utility & Regret & $\Delta$ \\",
+        r"    \midrule",
+        *("    " + r for r in rows),
+        r"    \bottomrule",
+        r"  \end{tabular}",
+        r"\end{table}",
+        "",
+    ])
+
+
 def multi_game(results: Path, test_ids: list[int]) -> str:
     """Posterior mass on the true group after several games with the posterior carried over."""
     d = pd.read_csv(results / "multi_game_identification.csv")
@@ -231,6 +276,7 @@ def multi_game(results: Path, test_ids: list[int]) -> str:
     return "\n".join([
         r"\begin{table}[t]",
         r"  \centering",
+        r"  \small",
         r"  \caption{Identification over repeated games against the same opponent, with the"
         r" posterior carried across games (random agent, full-grid hypotheses, $\tau = 0.1$, 50"
         r" sequences per opponent). Mean posterior mass on the true behaviour group, and in"
@@ -267,6 +313,7 @@ def main() -> None:
         "identifiability.tex": identifiability(args.results),
         "cross_validation.tex": cv_table,
         "multi_game.tex": multi_game(args.results, test_ids),
+        "train_opponents.tex": train_opponents(args.results),
     }
     for name, text in outputs.items():
         (args.out / name).write_text(text)
