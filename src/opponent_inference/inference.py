@@ -94,7 +94,9 @@ class BeliefWrapper(gym.Wrapper):
 
     The wrapped environment must be a `ConnectFourOpponentEnv` (possibly under other wrappers).
     The filter's board before the opponent move is recovered from the agent's own move, so the
-    environment needs no change.
+    environment needs no change. With `carry_over=True` the posterior is not reset between
+    episodes, which models repeated games against the same opponent (identification check only;
+    agents are trained and evaluated with the per-game reset).
     """
 
     def __init__(
@@ -103,8 +105,10 @@ class BeliefWrapper(gym.Wrapper):
         tables: QTables,
         hypothesis_ids: Sequence[int],
         tau: Optional[float] = None,
+        carry_over: bool = False,
     ):
         super().__init__(env)
+        self.carry_over = carry_over  # keep the posterior across episodes (same opponent)
         base: ConnectFourOpponentEnv = env.unwrapped
         self.tables = tables
         self.filter = OpponentFilter(
@@ -128,7 +132,8 @@ class BeliefWrapper(gym.Wrapper):
 
     def reset(self, *, seed: Optional[int] = None, options: Optional[dict] = None):
         obs, info = self.env.reset(seed=seed, options=options)
-        self.filter.reset()
+        if not self.carry_over:
+            self.filter.reset()
         if info["opponent_move"] is not None:  # the opponent moved first, from the empty board
             base = self.env.unwrapped
             self.filter.update(empty_board(base.width), info["opponent_move"])
